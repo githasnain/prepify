@@ -1,0 +1,154 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CANDIDATE
+  INTERVIEWER
+  ADMIN
+}
+
+enum InterviewStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  REVIEWED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole @default(CANDIDATE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tokenVersion Int   @default(0)
+
+  profile      Profile?
+  interviewsAsCandidate Interview[] @relation("CandidateInterviews")
+  interviewsAsInterviewer Interview[] @relation("InterviewerInterviews")
+  createdTemplates InterviewTemplate[] @relation("TemplateCreator")
+
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([email])
+}
+
+model Profile {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  careerField    String?
+  experienceLevel String?
+  bio            String?
+  skills         String[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model InterviewTemplate {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  category    String
+  difficulty  String
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator User @relation("TemplateCreator", fields: [createdBy], references: [id])
+  questions QuestionTemplate[]
+  interviews Interview[]
+}
+
+model QuestionTemplate {
+  id         String   @id @default(uuid())
+  templateId String
+  text       String
+  difficulty String
+  order      Int
+  category   String?
+
+  template InterviewTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+}
+
+model Interview {
+  id           String          @id @default(uuid())
+  candidateId  String
+  interviewerId String?
+  templateId   String?
+  status       InterviewStatus @default(PENDING)
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  candidate   User              @relation("CandidateInterviews", fields: [candidateId], references: [id])
+  interviewer User?             @relation("InterviewerInterviews", fields: [interviewerId], references: [id])
+  template    InterviewTemplate? @relation(fields: [templateId], references: [id])
+  questions   Question[]
+  feedback    Feedback?
+
+  @@index([status, createdAt])
+}
+
+model Question {
+  id         String   @id @default(uuid())
+  interviewId String
+  text       String
+  difficulty String
+  order      Int
+  category   String?
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  answer    Answer?
+}
+
+model Answer {
+  id         String   @id @default(uuid())
+  questionId String   @unique
+  answerText String
+  submittedAt DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model Feedback {
+  id                String   @id @default(uuid())
+  interviewId       String   @unique
+  communicationScore Int
+  technicalScore    Int
+  confidenceScore   Int
+  overallScore      Float
+  comments          String
+  strengths         String[]
+  improvements      String[]
+  submittedAt       DateTime @default(now())
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+}
+
+model PasswordResetToken {
+  id         String   @id @default(uuid())
+  userId     String
+  tokenHash  String   // sha256 hash of the raw token
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+}
+
