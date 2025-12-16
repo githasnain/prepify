@@ -335,7 +335,7 @@ For support, email support@mockinterview.com or open an issue in the repository.
 
 ---
 
-**Prepify** - Built with ❤️ by Hasnain Haider & Team (Abdul Salam, Hasnain Haider, Ahmad Hamza, Danal)
+**Prepify** - Built with ❤️ by Hasnain Haider.
 
 Using React, TypeScript, Node.js, and PostgreSQL
 
